@@ -1,4 +1,4 @@
-package com.cshubh.glancewidgettry
+package com.cshubh.fullyearwidget
 
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver

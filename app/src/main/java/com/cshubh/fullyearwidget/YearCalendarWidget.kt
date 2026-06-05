@@ -1,4 +1,4 @@
-package com.cshubh.glancewidgettry
+package com.cshubh.fullyearwidget
 
 import android.content.Context
 import androidx.compose.runtime.Composable

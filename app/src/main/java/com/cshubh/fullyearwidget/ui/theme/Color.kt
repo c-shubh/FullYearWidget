@@ -1,4 +1,4 @@
-package com.cshubh.glancewidgettry.ui.theme
+package com.cshubh.fullyearwidget.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

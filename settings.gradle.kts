@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "GlanceWidgetTry"
+rootProject.name = "FullYearWidget"
 include(":app")

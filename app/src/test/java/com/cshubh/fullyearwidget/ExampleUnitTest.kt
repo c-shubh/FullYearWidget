@@ -1,4 +1,4 @@
-package com.cshubh.glancewidgettry
+package com.cshubh.fullyearwidget
 
 import org.junit.Test
 
