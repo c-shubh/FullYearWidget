@@ -1,67 +1,84 @@
 package com.cshubh.glancewidgettry
 
-import android.annotation.SuppressLint
 import android.content.Context
-import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.updateAll
 import androidx.glance.background
 import androidx.glance.color.ColorProvider
-import androidx.glance.layout.*
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Column
+import androidx.glance.layout.Row
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.padding
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.TextStyle as CalendarTextStyle
 import java.util.Locale
+import java.time.format.TextStyle as CalendarTextStyle
 
 class YearCalendarWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val today = LocalDate.now()
         provideContent {
-            YearCalendarLayout()
+            YearCalendarLayout(today)
         }
     }
 }
 
 @Composable
-fun YearCalendarLayout() {
-    val today = LocalDate.now()
+fun YearCalendarLayout(today: LocalDate) {
     val currentYear = today.year
 
     // Define adaptive colors for the widget background
     val widgetBackground = ColorProvider(
-        day = Color.White,
-        night = Color(0xFF1E1E1E) // Dark gray for night mode
+        day = Color.White, night = Color(0xFF1E1E1E) // Dark gray for night mode
     )
 
     // Adaptive text color (Black in day, White in night)
     val adaptiveTextColor = ColorProvider(day = Color.Black, night = Color.White)
 
     Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
+        modifier = GlanceModifier.fillMaxSize()
             .background(widgetBackground) // Solid, adaptive background
             .padding(12.dp),
         horizontalAlignment = Alignment.Horizontal.CenterHorizontally,
         verticalAlignment = Alignment.Vertical.CenterVertically
     ) {
-        // Year Header
-        Text(
-            text = currentYear.toString(),
-            style = TextStyle(
-                color = adaptiveTextColor,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            ),
-            modifier = GlanceModifier.padding(bottom = 8.dp)
-        )
+        // Wrap the header in a Row so they sit side-by-side
+        Row(
+            modifier = GlanceModifier.fillMaxWidth().padding(bottom = 8.dp),
+            horizontalAlignment = Alignment.Horizontal.CenterHorizontally,
+            verticalAlignment = Alignment.Vertical.CenterVertically
+        ) {
+            // The Year Header
+            Text(
+                text = currentYear.toString(), style = TextStyle(
+                    color = adaptiveTextColor, fontSize = 20.sp, fontWeight = FontWeight.Bold
+                )
+            )
+
+            // The Refresh Button
+            Text(
+                text = "  🔄", // Added spaces so it isn't completely flush with the year
+                style = TextStyle(fontSize = 14.sp),
+                modifier = GlanceModifier.clickable(actionRunCallback<RefreshCalendarAction>())
+            )
+        }
 
         for (quarter in 0 until 4) {
             Row(
@@ -75,7 +92,12 @@ fun YearCalendarLayout() {
                         modifier = GlanceModifier.defaultWeight().padding(horizontal = 4.dp),
                         horizontalAlignment = Alignment.Horizontal.CenterHorizontally
                     ) {
-                        RenderMonth(year = currentYear, month = monthValue, today = today, textColor = adaptiveTextColor)
+                        RenderMonth(
+                            year = currentYear,
+                            month = monthValue,
+                            today = today,
+                            textColor = adaptiveTextColor
+                        )
                     }
                 }
             }
@@ -91,19 +113,14 @@ fun RenderMonth(year: Int, month: Int, today: LocalDate, textColor: ColorProvide
 
     // Adaptive color for the "Today" highlight block
     val highlightColor = ColorProvider(
-        day = Color.LightGray,
-        night = Color.DarkGray
+        day = Color.LightGray, night = Color.DarkGray
     )
 
     // Month Label
     Text(
-        text = monthName.uppercase(),
-        style = TextStyle(
-            color = textColor,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold
-        ),
-        modifier = GlanceModifier.padding(bottom = 4.dp)
+        text = monthName.uppercase(), style = TextStyle(
+            color = textColor, fontSize = 11.sp, fontWeight = FontWeight.Bold
+        ), modifier = GlanceModifier.padding(bottom = 4.dp)
     )
 
     Column(modifier = GlanceModifier.fillMaxWidth()) {
@@ -117,11 +134,8 @@ fun RenderMonth(year: Int, month: Int, today: LocalDate, textColor: ColorProvide
                     horizontalAlignment = Alignment.Horizontal.CenterHorizontally
                 ) {
                     Text(
-                        text = day,
-                        style = TextStyle(
-                            color = textColor,
-                            fontSize = 8.sp,
-                            fontWeight = FontWeight.Medium
+                        text = day, style = TextStyle(
+                            color = textColor, fontSize = 8.sp, fontWeight = FontWeight.Medium
                         )
                     )
                 }
@@ -141,7 +155,7 @@ fun RenderMonth(year: Int, month: Int, today: LocalDate, textColor: ColorProvide
                     val cellModifier = if (isToday && currentDay <= daysInMonth) {
                         GlanceModifier.defaultWeight().background(highlightColor)
                     } else {
-                        GlanceModifier.defaultWeight()
+                        GlanceModifier.defaultWeight().background(Color.Transparent)
                     }
 
                     Column(
@@ -152,8 +166,7 @@ fun RenderMonth(year: Int, month: Int, today: LocalDate, textColor: ColorProvide
                             Text(text = " ", style = TextStyle(fontSize = 8.sp))
                         } else {
                             Text(
-                                text = currentDay.toString(),
-                                style = TextStyle(
+                                text = currentDay.toString(), style = TextStyle(
                                     color = textColor,
                                     fontSize = 8.sp,
                                     fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal
@@ -165,5 +178,15 @@ fun RenderMonth(year: Int, month: Int, today: LocalDate, textColor: ColorProvide
                 }
             }
         }
+    }
+}
+
+
+class RefreshCalendarAction : ActionCallback {
+    override suspend fun onAction(
+        context: Context, glanceId: GlanceId, parameters: ActionParameters
+    ) {
+        // This tells Android to recalculate and redraw every instance of your widget
+        YearCalendarWidget().updateAll(context)
     }
 }
